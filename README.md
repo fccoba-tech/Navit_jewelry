@@ -7,6 +7,7 @@ Tienda en línea, panel administrativo y app de **Navit Jewelry & Gifts** — [n
 ```
 .
 ├── wp-content/
+│   ├── themes/navit/            # Tema activo: hijo de Storefront con la identidad de Navit
 │   ├── mu-plugins/              # navit-marca (colores y redes), navit-home (portada), navit-ai-visibility (SEO/IA)
 │   └── plugins/navit-admin/     # Panel administrativo propio: costos, utilidades e inventario
 ├── app-ios/                     # App de iPhone (clientes + administración) — pendiente
@@ -17,14 +18,14 @@ Tienda en línea, panel administrativo y app de **Navit Jewelry & Gifts** — [n
 ## Stack
 
 - **WordPress + WooCommerce** en Hostinger (plan Unlimited).
-- **Tema:** Hostinger AI (tema de bloques), sin modificar. La identidad de Navit (paleta del logo, redes sociales, datos para Google) se aplica con los mu-plugins `navit-*`.
+- **Tema:** `navit`, tema hijo de [Storefront](https://wordpress.org/themes/storefront/) (Storefront debe quedar instalado). Los mu-plugins `navit-*` agregan la portada, los datos para buscadores y las redes.
 - **Plugin:** `navit-admin` agrega el menú **Navit** en el escritorio de WordPress:
   - Campo **Costo** en cada producto de WooCommerce.
   - Tabla de **Utilidades**: precio, costo, margen, existencias y valor del inventario.
 
 ## Despliegue
 
-Cada push a `main` copia `wp-content/plugins/navit-admin` y `wp-content/mu-plugins/navit-*.php` al servidor por SSH.
+Cada push a `main` copia `wp-content/themes/navit`, `wp-content/plugins/navit-admin` y `wp-content/mu-plugins/navit-*.php` al servidor por SSH.
 Configura estos *secrets* en GitHub → Settings → Secrets and variables → Actions:
 
 | Secret | Ejemplo | Dónde obtenerlo |
