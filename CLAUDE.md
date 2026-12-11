@@ -8,6 +8,7 @@
 - Paleta del logo v2: azul marino `#0E1D4F`, azul rey `#1F3FA8`, dorado `#C8A04A`, dorado claro `#E6C77A`, marfil `#FAF6EE`, texto `#1B1B1F`. Fuente: `navit_marca_colores()`; en CSS usa las variables `--nv-*` de `navit-home.php`.
 - Redes: Facebook (perfil id 100064290721303) e Instagram @navit_jewelry, en `navit_marca_redes()`.
 - Portada: página Inicio (ID 25) hecha con bloques y clases `nv-*`; estilos en `navit-home.php`. Se diseñó para Hostinger AI: revisar cómo se ve con Storefront.
+- Catálogo: implementado al pie de la letra "NAVIT — Arquitectura maestra del catálogo" v1.0 (Fase 1, 2026-12-11): 7 categorías (joyeria, bisuteria, regalos, accesorios, kits-conjuntos, nuevos-ingresos, ofertas), sus subcategorías y 17 atributos globales. Script de un solo uso en `tools/catalogo/` (no se despliega). Las subcategorías de Bisutería usan slug `<tipo>-bisuteria`.
 - Productos principales: regalos de temporada, artículos de plata, collares y aretes.
 - Código PHP: prefijo `navit_` en funciones, escapar toda salida (`esc_html`, `esc_attr`), verificar nonces y permisos (`manage_woocommerce`).
 - Lo que se despliega a producción es solo `wp-content/themes/navit`, `wp-content/plugins/navit-admin` y `wp-content/mu-plugins/navit-*.php` (ver `.github/workflows/deploy.yml`). Nunca borres otros archivos de `mu-plugins` (son de Hostinger). No subir credenciales ni `wp-config.php`.
