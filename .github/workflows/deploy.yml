@@ -37,10 +37,11 @@ jobs:
           chmod 600 ~/.ssh/id_navit
           ssh-keyscan -p "${{ secrets.HOSTINGER_SSH_PORT }}" "$SSH_HOST" >> ~/.ssh/known_hosts
 
-      - name: Copiar tema y plugin
+      - name: Copiar plugin y mu-plugins de Navit
         if: steps.check.outputs.skip != 'true'
         run: |
           SSH="ssh -i ~/.ssh/id_navit -p ${{ secrets.HOSTINGER_SSH_PORT }}"
           DEST="${{ secrets.HOSTINGER_SSH_USER }}@$SSH_HOST:${{ secrets.HOSTINGER_WP_PATH }}"
-          rsync -az --delete -e "$SSH" wp-content/themes/navit/ "$DEST/wp-content/themes/navit/"
           rsync -az --delete -e "$SSH" wp-content/plugins/navit-admin/ "$DEST/wp-content/plugins/navit-admin/"
+          # Sin --delete: en mu-plugins también hay archivos de Hostinger.
+          rsync -az -e "$SSH" wp-content/mu-plugins/navit-*.php "$DEST/wp-content/mu-plugins/"
