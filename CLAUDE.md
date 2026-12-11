@@ -3,11 +3,11 @@
 - Proyecto: tienda en línea (WordPress + WooCommerce en Hostinger), panel administrativo propio y app de iPhone.
 - Dominio: navit.com.mx. Todas las modificaciones de código se hacen por medio de Claude.
 - Idioma de la interfaz, comentarios y commits: español.
-- Tema activo: `navit` (`wp-content/themes/navit`), tema hijo de Storefront. Sus colores en `style.css` (`--navit-*`) aún son provisionales. El usuario probó el tema Hostinger AI y eligió volver a Navit (Storefront).
+- Tema activo: `navit` (`wp-content/themes/navit`), tema hijo de Storefront, con la paleta real en `style.css` (`--navit-*`). El usuario probó el tema Hostinger AI y eligió volver a Navit (Storefront).
+- Portada: `front-page.php` del tema (no usa el contenido de la página Inicio ID 25). Menú principal y pie de página se generan en `functions.php` a partir de las categorías del catálogo; si se asigna un menú en Apariencia › Menús, ese manda. Imágenes de la portada: adjuntos 20 (hero), 21–24.
 - `navit-marca.php` solo aplica la paleta y los íconos del pie cuando el tema activo es Hostinger AI; con Navit activo solo aporta las redes (sameAs) a los datos estructurados.
 - Paleta del logo v2: azul marino `#0E1D4F`, azul rey `#1F3FA8`, dorado `#C8A04A`, dorado claro `#E6C77A`, marfil `#FAF6EE`, texto `#1B1B1F`. Fuente: `navit_marca_colores()`; en CSS usa las variables `--nv-*` de `navit-home.php`.
 - Redes: Facebook (perfil id 100064290721303) e Instagram @navit_jewelry, en `navit_marca_redes()`.
-- Portada: página Inicio (ID 25) hecha con bloques y clases `nv-*`; estilos en `navit-home.php`. Se diseñó para Hostinger AI: revisar cómo se ve con Storefront.
 - Catálogo: implementado al pie de la letra "NAVIT — Arquitectura maestra del catálogo" v1.0 (Fase 1, 2026-12-11): 7 categorías (joyeria, bisuteria, regalos, accesorios, kits-conjuntos, nuevos-ingresos, ofertas), sus subcategorías y 17 atributos globales. Script de un solo uso en `tools/catalogo/` (no se despliega). Las subcategorías de Bisutería usan slug `<tipo>-bisuteria`.
 - Productos principales: regalos de temporada, artículos de plata, collares y aretes.
 - Código PHP: prefijo `navit_` en funciones, escapar toda salida (`esc_html`, `esc_attr`), verificar nonces y permisos (`manage_woocommerce`).
