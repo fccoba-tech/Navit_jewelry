@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Navit Admin
- * Description: Panel administrativo de Navit Jewelry & Gifts: costos por producto, utilidades e inventario.
- * Version:     0.1.0
+ * Description: Panel administrativo de Navit Jewelry & Gifts: costos por producto, utilidades, inventario y publicación en redes.
+ * Version:     0.2.0
  * Author:      Navit Jewelry & Gifts
  * Text Domain: navit-admin
  * Requires Plugins: woocommerce
@@ -11,6 +11,8 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'NAVIT_ADMIN_COSTO_META', '_navit_costo' );
+
+require_once __DIR__ . '/includes/redes.php';
 
 /* ------------------------------------------------------------------
  * Campo "Costo" en productos simples y variaciones
