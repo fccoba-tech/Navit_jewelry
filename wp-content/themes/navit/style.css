@@ -69,3 +69,20 @@ input[type="submit"]:hover {
 .site-footer a {
 	color: var(--navit-dorado-claro);
 }
+
+.navit-redes {
+	display: flex;
+	justify-content: center;
+	gap: 1.25em;
+	padding: 1em 0;
+	clear: both;
+}
+
+.navit-redes .navit-red {
+	color: var(--navit-dorado);
+	transition: color 0.2s;
+}
+
+.navit-redes .navit-red:hover {
+	color: var(--navit-crema);
+}
