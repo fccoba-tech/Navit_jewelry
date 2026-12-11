@@ -1,0 +1,46 @@
+name: Desplegar a Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar sintaxis PHP
+        run: find wp-content -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  deploy:
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar configuración
+        id: check
+        run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "Faltan los secrets de Hostinger; se omite el despliegue."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar llave SSH
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_navit
+          chmod 600 ~/.ssh/id_navit
+          ssh-keyscan -p "${{ secrets.HOSTINGER_SSH_PORT }}" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copiar tema y plugin
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          SSH="ssh -i ~/.ssh/id_navit -p ${{ secrets.HOSTINGER_SSH_PORT }}"
+          DEST="${{ secrets.HOSTINGER_SSH_USER }}@$SSH_HOST:${{ secrets.HOSTINGER_WP_PATH }}"
+          rsync -az --delete -e "$SSH" wp-content/themes/navit/ "$DEST/wp-content/themes/navit/"
+          rsync -az --delete -e "$SSH" wp-content/plugins/navit-admin/ "$DEST/wp-content/plugins/navit-admin/"
