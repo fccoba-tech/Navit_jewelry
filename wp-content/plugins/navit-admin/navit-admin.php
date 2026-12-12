@@ -191,6 +191,21 @@ function navit_admin_pagina_utilidades() {
 			<strong>Ventas:</strong> <?php echo wp_kses_post( wc_price( $tot_ventas ) ); ?> &nbsp;|&nbsp;
 			<strong>Costo de lo vendido:</strong> <?php echo wp_kses_post( wc_price( $tot_costo_vta ) ); ?> &nbsp;|&nbsp;
 			<strong>Utilidad ganada:</strong> <?php echo wp_kses_post( wc_price( $tot_util ) ); ?> &nbsp;|&nbsp;
+			<?php
+			// Mermas y faltantes registrados en Navit → Inventario (a costo).
+			$tot_merma = 0;
+			if ( function_exists( 'navit_inv_movimientos' ) ) {
+				foreach ( navit_inv_movimientos() as $navit_m ) {
+					if ( isset( $navit_m['cambio'] ) && (int) $navit_m['cambio'] < 0 ) {
+						$tot_merma += - (int) $navit_m['cambio'] * (float) ( isset( $navit_m['costo'] ) ? $navit_m['costo'] : 0 );
+					}
+				}
+			}
+			if ( $tot_merma > 0 ) :
+				?>
+			<strong>Mermas y faltantes:</strong> <span style="color:#b32d2e">−<?php echo wp_kses_post( wc_price( $tot_merma ) ); ?></span> &nbsp;|&nbsp;
+			<strong>Utilidad neta:</strong> <?php echo wp_kses_post( wc_price( $tot_util - $tot_merma ) ); ?> &nbsp;|&nbsp;
+			<?php endif; ?>
 			<strong>Inventario a costo:</strong> <?php echo wp_kses_post( wc_price( $tot_costo_inv ) ); ?>
 		</p>
 		<table class="widefat striped navit-util">
