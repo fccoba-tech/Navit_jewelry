@@ -13,6 +13,12 @@ defined( 'ABSPATH' ) || exit;
 define( 'NAVIT_ADMIN_COSTO_META', '_navit_costo' );
 
 require_once __DIR__ . '/includes/redes.php';
+require_once __DIR__ . '/includes/linkbio.php';
+require_once __DIR__ . '/includes/whatsapp.php';
+require_once __DIR__ . '/includes/venta-rapida.php';
+require_once __DIR__ . '/includes/dashboard.php';
+require_once __DIR__ . '/includes/compras.php';
+require_once __DIR__ . '/includes/corte-caja.php';
 
 /* ------------------------------------------------------------------
  * Campo "Costo" en productos simples y variaciones
@@ -74,6 +80,61 @@ function navit_admin_menu() {
 	add_submenu_page( 'navit-utilidades', 'Utilidades', 'Utilidades', 'manage_woocommerce', 'navit-utilidades', 'navit_admin_pagina_utilidades' );
 }
 
+/* ------------------------------------------------------------------
+ * Guarda el costo en cada artículo vendido, para que la utilidad de
+ * esa venta no cambie si después se modifica el costo del producto.
+ * ------------------------------------------------------------------ */
+
+add_action( 'woocommerce_checkout_create_order_line_item', 'navit_admin_costo_en_venta', 10, 4 );
+function navit_admin_costo_en_venta( $item, $cart_item_key, $values, $order ) {
+	$prod = $item->get_product();
+	if ( $prod ) {
+		$item->add_meta_data( NAVIT_ADMIN_COSTO_META, (float) $prod->get_meta( NAVIT_ADMIN_COSTO_META ), true );
+	}
+}
+
+/**
+ * Utilidad ganada por producto según pedidos pagados (en proceso o completados),
+ * descontando reembolsos. Devuelve [ id => [ vendidos, ventas, costo, util ] ].
+ */
+function navit_admin_ventas_por_producto() {
+	$res     = array();
+	$pedidos = wc_get_orders( array(
+		'limit'  => -1,
+		'status' => wc_get_is_paid_statuses(),
+		'type'   => 'shop_order',
+	) );
+
+	foreach ( $pedidos as $order ) {
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$pid = $item->get_variation_id() ?: $item->get_product_id();
+			if ( ! $pid ) {
+				continue;
+			}
+			$qty   = (int) $item->get_quantity() + (int) $order->get_qty_refunded_for_item( $item_id ); // reembolsado viene negativo.
+			$venta = (float) $item->get_total() - (float) $order->get_total_refunded_for_item( $item_id );
+			if ( $qty <= 0 && $venta <= 0 ) {
+				continue;
+			}
+			$c_unit = $item->get_meta( NAVIT_ADMIN_COSTO_META, true );
+			if ( '' === $c_unit || null === $c_unit ) {
+				$prod   = wc_get_product( $pid );
+				$c_unit = $prod ? (float) $prod->get_meta( NAVIT_ADMIN_COSTO_META ) : 0;
+			}
+			$costo = (float) $c_unit * max( 0, $qty );
+
+			if ( ! isset( $res[ $pid ] ) ) {
+				$res[ $pid ] = array( 'vendidos' => 0, 'ventas' => 0, 'costo' => 0, 'util' => 0 );
+			}
+			$res[ $pid ]['vendidos'] += max( 0, $qty );
+			$res[ $pid ]['ventas']   += $venta;
+			$res[ $pid ]['costo']    += $costo;
+			$res[ $pid ]['util']     += $venta - $costo;
+		}
+	}
+	return $res;
+}
+
 function navit_admin_pagina_utilidades() {
 	if ( ! current_user_can( 'manage_woocommerce' ) || ! function_exists( 'wc_get_products' ) ) {
 		wp_die( 'No tienes permiso para ver esta página o WooCommerce no está activo.' );
@@ -84,9 +145,13 @@ function navit_admin_pagina_utilidades() {
 		'status' => array( 'publish', 'private', 'draft' ),
 		'type'   => array( 'simple', 'variation' ),
 	) );
+	$ventas = navit_admin_ventas_por_producto();
 
 	$tot_costo_inv = 0;
-	$tot_venta_inv = 0;
+	$tot_vendidos  = 0;
+	$tot_ventas    = 0;
+	$tot_costo_vta = 0;
+	$tot_util      = 0;
 	$filas         = array();
 
 	foreach ( $productos as $p ) {
@@ -96,49 +161,75 @@ function navit_admin_pagina_utilidades() {
 		$util   = $precio - $costo;
 		$margen = $precio > 0 ? ( $util / $precio ) * 100 : 0;
 
+		$v        = isset( $ventas[ $p->get_id() ] ) ? $ventas[ $p->get_id() ] : array( 'vendidos' => 0, 'ventas' => 0, 'costo' => 0, 'util' => 0 );
+		$vendidos = $v['vendidos'];
+		$ganada   = $v['util'];
+
 		if ( null !== $stock && $stock > 0 ) {
 			$tot_costo_inv += $costo * $stock;
-			$tot_venta_inv += $precio * $stock;
 		}
+		$tot_vendidos  += $vendidos;
+		$tot_ventas    += $v['ventas'];
+		$tot_costo_vta += $v['costo'];
+		$tot_util      += $ganada;
 
-		$filas[] = compact( 'p', 'precio', 'costo', 'stock', 'util', 'margen' );
+		$filas[] = compact( 'p', 'precio', 'costo', 'stock', 'util', 'margen', 'vendidos', 'ganada' );
 	}
 
 	usort( $filas, function ( $a, $b ) {
-		return $b['margen'] <=> $a['margen'];
+		return array( $b['ganada'], $b['margen'] ) <=> array( $a['ganada'], $a['margen'] );
 	} );
 	?>
+	<style>
+		.navit-util td.num, .navit-util th.num { text-align: right; white-space: nowrap; }
+		.navit-util td.ganada { font-weight: 600; color: #0E1D4F; }
+		.navit-util tfoot th { font-weight: 700; background: #F5C542; color: #0E1D4F; border-top: 2px solid #0E1D4F; }
+	</style>
 	<div class="wrap">
 		<h1>Utilidades por producto</h1>
 		<p>
-			<strong>Valor del inventario a costo:</strong> <?php echo wp_kses_post( wc_price( $tot_costo_inv ) ); ?> &nbsp;|&nbsp;
-			<strong>a precio de venta:</strong> <?php echo wp_kses_post( wc_price( $tot_venta_inv ) ); ?> &nbsp;|&nbsp;
-			<strong>Utilidad potencial:</strong> <?php echo wp_kses_post( wc_price( $tot_venta_inv - $tot_costo_inv ) ); ?>
+			<strong>Ventas:</strong> <?php echo wp_kses_post( wc_price( $tot_ventas ) ); ?> &nbsp;|&nbsp;
+			<strong>Costo de lo vendido:</strong> <?php echo wp_kses_post( wc_price( $tot_costo_vta ) ); ?> &nbsp;|&nbsp;
+			<strong>Utilidad ganada:</strong> <?php echo wp_kses_post( wc_price( $tot_util ) ); ?> &nbsp;|&nbsp;
+			<strong>Inventario a costo:</strong> <?php echo wp_kses_post( wc_price( $tot_costo_inv ) ); ?>
 		</p>
-		<table class="widefat striped">
+		<table class="widefat striped navit-util">
 			<thead>
 				<tr>
-					<th>Producto</th><th>SKU</th><th>Precio</th><th>Costo</th>
-					<th>Utilidad</th><th>Margen</th><th>Existencias</th>
+					<th>Producto</th><th>SKU</th><th class="num">Precio</th><th class="num">Costo</th>
+					<th class="num">Utilidad por pieza</th><th class="num">Margen</th><th class="num">Existencias</th>
+					<th class="num">Vendidos</th><th class="num">Utilidad ganada</th>
 				</tr>
 			</thead>
 			<tbody>
 			<?php if ( empty( $filas ) ) : ?>
-				<tr><td colspan="7">Aún no hay productos.</td></tr>
+				<tr><td colspan="9">Aún no hay productos.</td></tr>
 			<?php endif; ?>
 			<?php foreach ( $filas as $f ) : ?>
 				<tr>
 					<td><a href="<?php echo esc_url( get_edit_post_link( $f['p']->get_parent_id() ?: $f['p']->get_id() ) ); ?>"><?php echo esc_html( $f['p']->get_name() ); ?></a></td>
 					<td><?php echo esc_html( $f['p']->get_sku() ); ?></td>
-					<td><?php echo wp_kses_post( wc_price( $f['precio'] ) ); ?></td>
-					<td><?php echo $f['costo'] > 0 ? wp_kses_post( wc_price( $f['costo'] ) ) : '<em>sin costo</em>'; ?></td>
-					<td><?php echo wp_kses_post( wc_price( $f['util'] ) ); ?></td>
-					<td><?php echo esc_html( number_format_i18n( $f['margen'], 1 ) ); ?>%</td>
-					<td><?php echo null === $f['stock'] ? '—' : esc_html( $f['stock'] ); ?></td>
+					<td class="num"><?php echo wp_kses_post( wc_price( $f['precio'] ) ); ?></td>
+					<td class="num"><?php echo $f['costo'] > 0 ? wp_kses_post( wc_price( $f['costo'] ) ) : '<em>sin costo</em>'; ?></td>
+					<td class="num"><?php echo wp_kses_post( wc_price( $f['util'] ) ); ?></td>
+					<td class="num"><?php echo esc_html( number_format_i18n( $f['margen'], 1 ) ); ?>%</td>
+					<td class="num"><?php echo null === $f['stock'] ? '—' : esc_html( $f['stock'] ); ?></td>
+					<td class="num"><?php echo esc_html( $f['vendidos'] ); ?></td>
+					<td class="num ganada"><?php echo wp_kses_post( wc_price( $f['ganada'] ) ); ?></td>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>
+			<?php if ( ! empty( $filas ) ) : ?>
+			<tfoot>
+				<tr>
+					<th colspan="7">Total</th>
+					<th class="num"><?php echo esc_html( $tot_vendidos ); ?></th>
+					<th class="num"><?php echo wp_kses_post( wc_price( $tot_util ) ); ?></th>
+				</tr>
+			</tfoot>
+			<?php endif; ?>
 		</table>
+		<p class="description">La utilidad ganada solo cuenta artículos vendidos en pedidos pagados (en proceso o completados): importe cobrado − costo. Se descuentan los reembolsos.</p>
 	</div>
 	<?php
 }

@@ -184,7 +184,7 @@ function navit_redes_texto( $product ) {
 	$lineas[] = '';
 	$lineas[] = 'Precio: ' . $precio . ' MXN';
 	$lineas[] = 'Cómpralo en ' . get_permalink( $product->get_id() );
-	$lineas[] = 'Pedidos por WhatsApp: +52 921 161 2934';
+	$lineas[] = 'Pedidos por WhatsApp: https://wa.me/529211612934';
 	if ( $c['hashtags'] ) {
 		$lineas[] = '';
 		$lineas[] = $c['hashtags'];
@@ -268,7 +268,7 @@ function navit_redes_publicar_instagram( $img_url, $texto ) {
 		return $cont;
 	}
 	$cid = $cont['id'];
-	for ( $i = 0; $i < 10; $i++ ) {
+	for ( $i = 0; $i < 30; $i++ ) {
 		$st = navit_redes_graph( 'GET', $cid, array( 'fields' => 'status_code' ) );
 		if ( ! is_wp_error( $st ) && isset( $st['status_code'] ) ) {
 			if ( 'FINISHED' === $st['status_code'] ) {
@@ -280,7 +280,14 @@ function navit_redes_publicar_instagram( $img_url, $texto ) {
 		}
 		sleep( 2 );
 	}
-	$pub = navit_redes_graph( 'POST', $c['ig_id'] . '/media_publish', array( 'creation_id' => $cid ) );
+	$pub = null;
+	for ( $j = 0; $j < 6; $j++ ) {
+		$pub = navit_redes_graph( 'POST', $c['ig_id'] . '/media_publish', array( 'creation_id' => $cid ) );
+		if ( ! is_wp_error( $pub ) || false === stripos( $pub->get_error_message(), 'not available' ) ) {
+			break;
+		}
+		sleep( 5 );
+	}
 	if ( is_wp_error( $pub ) ) {
 		return $pub;
 	}
@@ -307,7 +314,7 @@ function navit_redes_ajax() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) {
 		wp_send_json_error( array( 'mensaje' => 'Sin permiso.' ), 403 );
 	}
-	@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	$pid     = isset( $_POST['producto'] ) ? absint( $_POST['producto'] ) : 0;
 	$product = $pid ? wc_get_product( $pid ) : null;
 	if ( ! $product ) {
@@ -340,7 +347,7 @@ function navit_redes_ajax() {
 	}
 	$resultados = array();
 	foreach ( $redes as $red ) {
-		$res = 'facebook' === $red ? navit_redes_publicar_facebook( $img, $texto ) : navit_redes_publicar_instagram( $img, $texto );
+		$res = 'facebook' === $red ? navit_redes_publicar_facebook( $img, $texto ) : navit_redes_publicar_instagram( $img, function_exists( 'navit_linkbio_texto_ig' ) ? navit_linkbio_texto_ig( $texto, $product ) : $texto );
 		navit_redes_registrar( $pid, $red, $res );
 		$resultados[] = array(
 			'red'   => 'facebook' === $red ? 'Facebook' : 'Instagram',
@@ -379,7 +386,7 @@ function navit_redes_caja_html( $post ) {
 	</p>
 	<p><label for="navit-redes-texto"><strong>Texto</strong></label></p>
 	<textarea id="navit-redes-texto" rows="9" style="width:100%"><?php echo esc_textarea( 'publish' === $product->get_status() ? navit_redes_texto( $product ) : '' ); ?></textarea>
-	<p class="description">Se usa la imagen principal del producto. Guarda los cambios del producto antes de publicar.</p>
+	<p class="description">Se usa la imagen principal del producto. Guarda los cambios del producto antes de publicar. En Instagram el link no es clicable: ahí la línea del link se cambia sola por «toca el link en nuestra bio o entra a navit.com.mx/ig».</p>
 	<p><button type="button" class="button button-primary" id="navit-redes-btn" data-producto="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'navit_publicar_redes' ) ); ?>">Publicar en redes</button></p>
 	<div id="navit-redes-res"></div>
 	<?php if ( is_array( $log ) && $log ) : ?>
