@@ -89,12 +89,13 @@ function navit_logo_fallback( $value ) {
 function navit_menu_estructura() {
 	return array(
 		array( 'Inicio', '', array() ),
-		array( 'Joyería', 'joyeria', array( 'collares' => 'Collares', 'aretes' => 'Aretes', 'pulseras' => 'Pulseras', 'anillos' => 'Anillos', 'dijes-colgantes' => 'Dijes', 'sets-joyeria' => 'Sets' ) ),
-		array( 'Bisutería', 'bisuteria', array( 'collares-bisuteria' => 'Collares', 'aretes-bisuteria' => 'Aretes', 'pulseras-bisuteria' => 'Pulseras', 'anillos-bisuteria' => 'Anillos', 'sets-bisuteria' => 'Sets' ) ),
-		array( 'Regalos', 'regalos', array( 'peluches' => 'Peluches', 'tazas' => 'Tazas', 'cajas-empaques' => 'Empaques', 'detalles-especiales' => 'Detalles especiales' ) ),
-		array( 'Accesorios', 'accesorios', array() ),
-		array( 'Kits y conjuntos', 'kits-conjuntos', array() ),
-		array( 'Ofertas', 'ofertas', array() ),
+		array( 'Aretes', 'aretes', array() ),
+		array( 'Collares', 'collares', array() ),
+		array( 'Cadenas', 'cadenas', array() ),
+		array( 'Dijes', 'dijes', array() ),
+		array( 'Pulseras', 'pulseras', array() ),
+		array( 'Semanarios', 'semanarios', array() ),
+		array( 'Regalos', 'regalos', array( 'regalos-peluches' => 'Peluches', 'regalos-tazas' => 'Tazas', 'regalos-cajas-bolsas' => 'Cajas y bolsas de regalo' ) ),
 	);
 }
 
@@ -187,14 +188,14 @@ function navit_footer_columnas() {
 		$marca['Nuestra marca'] = $nos;
 	}
 	$marca['Catálogo']        = $tienda;
-	$marca['Nuevos ingresos'] = navit_cat_url( 'nuevos-ingresos' );
+	$marca['Novedades']       = navit_page_url( 'novedades' ) ? navit_page_url( 'novedades' ) : $tienda;
 	$guia                     = navit_page_url( 'guia-de-materiales-y-cuidado' );
 	if ( $guia ) {
 		$marca['Guía de materiales y cuidado'] = $guia;
 	}
 
 	$legal = array();
-	foreach ( array( 'aviso-de-privacidad' => 'Aviso de privacidad', 'terminos-y-condiciones' => 'Términos y condiciones' ) as $slug => $label ) {
+	foreach ( array( 'envios-y-entregas' => 'Envíos y entregas', 'cambios-devoluciones-y-garantia' => 'Cambios, devoluciones y garantía', 'terminos-y-condiciones' => 'Términos y condiciones', 'aviso-de-privacidad' => 'Aviso de privacidad' ) as $slug => $label ) {
 		$url = navit_page_url( $slug );
 		if ( $url ) {
 			$legal[ $label ] = $url;
