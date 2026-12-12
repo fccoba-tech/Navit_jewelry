@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'navit_ui_assets' ) ) {
 
-	define( 'NAVIT_UI_VER', '1.0.1' );
+	define( 'NAVIT_UI_VER', '1.1.1' );
 
 	add_action( 'wp_enqueue_scripts', 'navit_ui_assets', 30 );
 	function navit_ui_assets() {
@@ -96,6 +96,10 @@ if ( ! function_exists( 'navit_ui_assets' ) ) {
 
 	add_action( 'storefront_before_content', 'navit_ui_hero', 5 );
 	function navit_ui_hero() {
+		if ( function_exists( 'is_product' ) && is_product() ) {
+			navit_ui_hero_producto();
+			return;
+		}
 		$d = navit_ui_hero_data();
 		if ( ! $d ) {
 			return;
@@ -117,6 +121,37 @@ if ( ! function_exists( 'navit_ui_assets' ) ) {
 		echo '</div></section>';
 	}
 
+	/** Ficha de producto: franja azul compacta (estrellas + categoría + chips), igual que tienda y categorías (2026-12-12). */
+	add_filter( 'body_class', 'navit_ui_body_class_producto' );
+	function navit_ui_body_class_producto( $c ) {
+		if ( ! is_admin() && function_exists( 'is_product' ) && is_product() ) {
+			$c[] = 'nvu-con-hero';
+			$c[] = 'nvu-ficha';
+		}
+		return $c;
+	}
+	function navit_ui_hero_producto() {
+		$cat   = '';
+		$terms = get_the_terms( get_queried_object_id(), 'product_cat' );
+		if ( $terms && ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $t ) {
+				if ( 0 === (int) $t->parent ) {
+					$cat = $t->name;
+					break;
+				}
+			}
+			if ( ! $cat ) {
+				$cat = $terms[0]->name;
+			}
+		}
+		echo '<section class="nvu-hero nvu-hero-sm">';
+		echo '<i class="nvu-b" style="top:30%;left:10%"></i><i class="nvu-b" style="top:24%;right:14%;animation-delay:1.1s"></i><i class="nvu-b" style="top:62%;right:30%;animation-delay:.6s"></i>';
+		echo '<div class="nvu-hero-in">';
+		echo '<span class="nvu-eb nvu-up">' . navit_ui_icon( 'gem' ) . esc_html( $cat ? 'Colección ' . $cat : 'Colección Navit' ) . '</span>'; // phpcs:ignore
+		navit_ui_chips();
+		echo '</div></section>';
+	}
+
 	/** Accesos rápidos a las categorías principales. */
 	function navit_ui_chips() {
 		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => 0, 'hide_empty' => true, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) ) );
@@ -124,6 +159,10 @@ if ( ! function_exists( 'navit_ui_assets' ) ) {
 			return;
 		}
 		$actual = is_tax( 'product_cat' ) ? get_queried_object_id() : 0;
+		if ( ! $actual && function_exists( 'is_product' ) && is_product() && function_exists( 'wc_get_product_term_ids' ) ) {
+			$ids    = wc_get_product_term_ids( get_queried_object_id(), 'product_cat' );
+			$actual = $ids ? (int) $ids[0] : 0;
+		}
 		$shop   = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
 		echo '<nav class="nvu-chips nvu-up d4" aria-label="Categorías">';
 		printf( '<a class="%s" href="%s">Todo</a>', ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) ? 'on' : '', esc_url( $shop ) );
