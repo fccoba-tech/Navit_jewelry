@@ -7,7 +7,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'NAVIT_DASH_VER', '1.0.4' );
+define( 'NAVIT_DASH_VER', '1.0.5' );
 
 /**
  * Zona horaria del reporte. Si el sitio sigue en UTC (sin zona configurada), usa la de la tienda (Mérida)
@@ -18,6 +18,37 @@ function navit_dash_tz() {
 		return new DateTimeZone( 'America/Merida' );
 	}
 	return wp_timezone();
+}
+
+/**
+ * Mermas y faltantes de inventario (Navit → Inventario) a costo, entre $ini y $fin.
+ * Solo cuentan los ajustes que bajaron existencias (cambio negativo × costo unitario guardado).
+ */
+function navit_dash_mermas( $ini, $fin ) {
+	if ( ! function_exists( 'navit_inv_movimientos' ) ) {
+		return array( 'monto' => 0, 'piezas' => 0 );
+	}
+	$tz  = navit_dash_tz();
+	$r   = array( 'monto' => 0, 'piezas' => 0 );
+	$a   = $ini->getTimestamp();
+	$b   = $fin->getTimestamp();
+	foreach ( navit_inv_movimientos() as $m ) {
+		if ( empty( $m['fecha'] ) || ! isset( $m['cambio'] ) || (int) $m['cambio'] >= 0 ) {
+			continue;
+		}
+		try {
+			$t = ( new DateTimeImmutable( $m['fecha'], $tz ) )->getTimestamp();
+		} catch ( Exception $e ) {
+			continue;
+		}
+		if ( $t < $a || $t > $b ) {
+			continue;
+		}
+		$r['piezas'] += - (int) $m['cambio'];
+		$r['monto']  += - (int) $m['cambio'] * (float) ( isset( $m['costo'] ) ? $m['costo'] : 0 );
+	}
+	$r['monto'] = round( $r['monto'], 2 );
+	return $r;
 }
 
 /** Quién puede ver el dashboard y el menú Administración: solo administradores. */
@@ -439,6 +470,12 @@ function navit_dash_datos( $ini, $fin, $gran, $vista, $canal = '', $detalle = tr
 			);
 		}
 	}
+
+	// Mermas y faltantes del periodo (no pertenecen a un canal: solo se restan con "Todos").
+	$mer                = '' === $canal ? navit_dash_mermas( $ini, $fin ) : array( 'monto' => 0, 'piezas' => 0 );
+	$tot['merma']       = $mer['monto'];
+	$tot['merma_pzas']  = $mer['piezas'];
+	$tot['util_neta']   = round( $tot['util'] - $mer['monto'], 2 );
 
 	if ( ! $detalle ) {
 		return $tot;

@@ -53,7 +53,12 @@
 	var ticket = T.pedidos ? T.ventas / T.pedidos : 0, ticketP = P.pedidos ? P.ventas / P.pedidos : 0;
 	var KPIS = [
 		{ l: 'Ventas', v: money( T.ventas ), d: delta( T.ventas, P.ventas ), hero: true, raw: T.ventas, prev: P.ventas, t: 'money' },
-		{ l: 'Utilidad', v: money( T.util ), d: delta( T.util, P.util ), hero: true, raw: T.util, prev: P.util, t: 'money' },
+		( function () {
+			var n = T.util_neta !== undefined ? T.util_neta : T.util, np = P.util_neta !== undefined ? P.util_neta : P.util;
+			var d = delta( n, np );
+			if ( T.merma > 0 ) { d += '<span>Ya descuenta ' + money( T.merma ) + ' de mermas</span>'; }
+			return { l: T.merma > 0 ? 'Utilidad neta' : 'Utilidad', v: money( n ), d: d, hero: true, raw: n, prev: np, t: 'money' };
+		}() ),
 		{ l: 'Margen de utilidad', v: pct( margen( T ) ), d: deltaPts( margen( T ), margen( P ) ), raw: margen( T ), prev: margen( P ), t: 'pct' },
 		{ l: 'Costo de lo vendido', v: money( T.costo ), d: delta( T.costo, P.costo, true ), raw: T.costo, prev: P.costo, t: 'money' },
 		{ l: 'Pedidos', v: fInt.format( T.pedidos ), d: delta( T.pedidos, P.pedidos ), raw: T.pedidos, prev: P.pedidos, t: 'int' },
@@ -68,6 +73,16 @@
 	if ( datos.sin_costo > 0 ) {
 		note.className = 'nvd-note warn';
 		note.textContent = '⚠ ' + datos.sin_costo + ' pieza(s) vendida(s) en este periodo no tienen costo registrado; su utilidad aparece como el 100 % de la venta.';
+	}
+	var notas = [];
+	if ( T.merma > 0 ) {
+		notas.push( 'Mermas y faltantes del periodo: ' + fInt.format( T.merma_pzas ) + ' pieza(s), ' + money( T.merma ) + ' a costo. Utilidad antes de mermas: ' + money( T.util ) + '. Las gráficas y tablas muestran la utilidad de lo vendido, sin mermas.' );
+	} else if ( per.canal && per.canal !== 'Todos los canales' ) {
+		notas.push( 'Las mermas de inventario no son de un canal; se restan solo al ver Todos los canales.' );
+	}
+	if ( notas.length ) {
+		note.textContent = ( note.textContent ? note.textContent + ' ' : '' ) + notas.join( ' ' );
+		if ( ! note.className || note.className === 'nvd-note' ) { note.className = 'nvd-note'; }
 	}
 
 	/* ---------------- Gráficas ---------------- */
